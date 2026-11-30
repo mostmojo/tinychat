@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+ADMIN_TOKEN=replace-with-a-long-random-password
+META_VERIFY_TOKEN=replace-with-a-different-random-token
+META_APP_SECRET=from-meta-app-settings
+META_ACCESS_TOKEN=from-instagram-api-setup
+INSTAGRAM_USER_ID=your-instagram-professional-account-id
+
+# Optional Kit integration. If omitted, MakerChat simply sends the configured links.
+KIT_API_KEY=
+KIT_FORM_ID=

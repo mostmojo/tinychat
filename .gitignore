@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.dev.vars
+META_SETUP_PRIVATE.txt
+worker-configuration.d.ts
+dist/
+.DS_Store
+*.log
+
+# Personal deploy config (real account + database IDs)
+wrangler.private.jsonc
+*.mp4

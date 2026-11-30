@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="MakerChat — your private Instagram keyword automation dashboard." />
+    <title>MakerChat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#rules" aria-label="MakerChat home">
+          <span class="brand-mark">M</span>
+          <span>MakerChat</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a class="nav-link active" href="#rules" data-view="rules"><span>⌁</span> Automations</a>
+          <a class="nav-link" href="#activity" data-view="activity"><span>◷</span> Activity</a>
+          <a class="nav-link" href="#setup" data-view="setup"><span>⚙</span> Setup</a>
+        </nav>
+        <div class="sidebar-card">
+          <span class="eyebrow">Instagram account</span>
+          <div class="account-line">
+            <span class="avatar">IG</span>
+            <div><strong>Your account</strong><small id="connection-copy">Checking connection…</small></div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <div><span class="status-dot" id="status-dot"></span><span id="status-label">Not connected</span></div>
+          <button class="ghost-button" id="lock-button">Lock dashboard</button>
+        </header>
+
+        <section class="view active" id="rules-view">
+          <div class="page-heading">
+            <div><p class="eyebrow">Instagram automation</p><h1>Turn comments into conversations.</h1><p>When someone uses a keyword, MakerChat sends the right resource automatically.</p></div>
+            <button class="primary-button" id="new-rule-button">Create automation</button>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric"><span>Active automations</span><strong id="active-count">—</strong><small>Listening for keywords</small></article>
+            <article class="metric"><span>Replies sent</span><strong id="sent-count">—</strong><small>Last 100 events</small></article>
+            <article class="metric"><span>Failed sends</span><strong id="failed-count">—</strong><small>Needs attention</small></article>
+          </div>
+
+          <form class="comment-reply-card" id="comment-reply-form">
+            <div class="comment-reply-heading">
+              <div class="feature-icon" aria-hidden="true">↳</div>
+              <div><h2>Public comment reply</h2><p>After a matching comment gets its DM, reply publicly so they know to check their inbox.</p></div>
+              <label class="compact-switch"><span class="sr-only">Enable public comment replies</span><input type="checkbox" id="comment-reply-enabled" checked /><span></span></label>
+            </div>
+            <div class="comment-reply-controls">
+              <label for="comment-reply-text">Reply message</label>
+              <div class="inline-field"><input id="comment-reply-text" maxlength="500" value="Sent! Check your DMs" required /><button class="secondary-button" type="submit">Save reply</button></div>
+              <small><span id="comment-reply-count">20</span>/500 characters · Applies to all comment automations</small>
+            </div>
+          </form>
+
+          <div class="section-row"><div><h2>Keyword automations</h2><p>Rules are checked in the order shown.</p></div><div class="source-key"><span>Comment</span><span>DM</span></div></div>
+          <div class="rule-list" id="rule-list"><div class="empty-state">Loading your automations…</div></div>
+        </section>
+
+        <section class="view" id="activity-view">
+          <div class="page-heading"><div><p class="eyebrow">Delivery history</p><h1>Activity</h1><p>The latest webhook events and automated replies.</p></div><button class="secondary-button" id="refresh-logs">Refresh</button></div>
+          <div class="table-card"><table><thead><tr><th>Time</th><th>Keyword</th><th>Source</th><th>Incoming message</th><th>Status</th></tr></thead><tbody id="log-body"></tbody></table></div>
+        </section>
+
+        <section class="view" id="setup-view">
+          <div class="page-heading"><div><p class="eyebrow">One-time connection</p><h1>Setup</h1><p>Everything MakerChat needs to listen and reply safely.</p></div></div>
+          <div class="setup-grid">
+            <article class="setup-card"><span class="step">1</span><h3>Deploy the Worker</h3><p>Create the D1 database, add the secrets, apply migrations, and deploy.</p><code>npm run deploy</code></article>
+            <article class="setup-card"><span class="step">2</span><h3>Connect Meta</h3><p>Set this as the callback URL in your Meta app and use your private verification token.</p><button class="copy-field" id="copy-webhook"><span id="webhook-url">…/webhook</span><b>Copy</b></button></article>
+            <article class="setup-card"><span class="step">3</span><h3>Subscribe to events</h3><p>Subscribe the Instagram object to <strong>comments</strong> and <strong>messages</strong>, then complete access testing.</p></article>
+            <article class="setup-card"><span class="step">4</span><h3>Run a dry test</h3><p>Test the matching logic here without sending a real Instagram message.</p><form id="test-form"><input id="test-text" placeholder="Try: send me the brain" required /><select id="test-source"><option value="comment">Comment</option><option value="dm">DM</option></select><button class="secondary-button">Test match</button></form><div id="test-result"></div></article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="login-dialog" class="modal" aria-labelledby="login-title">
+      <form method="dialog" id="login-form">
+        <div class="modal-brand"><span class="brand-mark">M</span></div>
+        <p class="eyebrow">Private dashboard</p><h2 id="login-title">Unlock MakerChat</h2><p>Enter the admin token you added to your Worker secrets.</p>
+        <label>Admin token<input id="admin-token" type="password" autocomplete="current-password" required /></label>
+        <p class="form-error" id="login-error"></p><button class="primary-button full-width" value="default">Open dashboard</button>
+      </form>
+    </dialog>
+
+    <dialog id="rule-dialog" class="modal wide" aria-labelledby="rule-title">
+      <form method="dialog" id="rule-form">
+        <div class="dialog-top"><div><p class="eyebrow">Automation rule</p><h2 id="rule-title">Create automation</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <input id="rule-id" type="hidden" />
+        <div class="form-grid"><label>Keyword<input id="keyword" maxlength="80" placeholder="brain" required /></label><label>Match when<select id="match-mode"><option value="word">Whole word appears</option><option value="exact">Message equals keyword</option><option value="contains">Text contains keyword</option></select></label></div>
+        <label>Automatic DM<textarea id="reply" maxlength="1000" rows="7" placeholder="Here’s the resource I promised…" required></textarea><small><span id="reply-count">0</span>/1,000 characters</small></label>
+        <fieldset><legend>Listen on</legend><label class="check"><input type="checkbox" id="source-comment" checked /> Instagram comments</label><label class="check"><input type="checkbox" id="source-dm" checked /> Incoming DMs</label></fieldset>
+        <label class="switch-row"><span><strong>Automation enabled</strong><small>Start matching as soon as it’s saved.</small></span><input type="checkbox" id="enabled" checked /></label>
+        <p class="form-error" id="rule-error"></p><div class="dialog-actions"><button class="danger-button hidden" type="button" id="delete-rule">Delete</button><span></span><button class="ghost-button" value="cancel">Cancel</button><button class="primary-button" value="default">Save automation</button></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
