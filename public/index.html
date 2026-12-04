@@ -3,106 +3,402 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="MakerChat — your private Instagram keyword automation dashboard." />
-    <title>MakerChat</title>
+    <meta name="description" content="TinyChat — your private Instagram keyword automation dashboard." />
+    <title>TinyChat</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="app-shell">
+    <div class="app">
       <aside class="sidebar">
-        <a class="brand" href="#rules" aria-label="MakerChat home">
-          <span class="brand-mark">M</span>
-          <span>MakerChat</span>
+        <a class="brand" href="#home" aria-label="TinyChat home">
+          <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.15L4 20.5l1.35-4.9A8 8 0 1 1 21 12z"/><path d="M12.6 7.5 9.8 12.4h3.1l-1.5 4.1 3.4-5.3h-3.1l.9-3.7z" fill="#fff" stroke-width="1.2"/></svg></span>
+          <span>TinyChat</span>
         </a>
-        <nav aria-label="Main navigation">
-          <a class="nav-link active" href="#rules" data-view="rules"><span>⌁</span> Automations</a>
-          <a class="nav-link" href="#activity" data-view="activity"><span>◷</span> Activity</a>
-          <a class="nav-link" href="#setup" data-view="setup"><span>⚙</span> Setup</a>
+
+        <a class="account" href="#settings">
+          <span class="ig-ring"><span>IG</span></span>
+          <span class="account-text">
+            <strong>Instagram account</strong>
+            <small><span class="dot" id="status-dot"></span><span id="status-label">Checking…</span></small>
+          </span>
+        </a>
+
+        <nav class="nav" aria-label="Main navigation">
+          <a href="#home" data-nav="home"><i data-icon="home"></i><span>Home</span></a>
+          <a href="#contacts" data-nav="contacts"><i data-icon="users"></i><span>Contacts</span></a>
+          <a href="#automations" data-nav="automations"><i data-icon="zap"></i><span>Automation</span></a>
+          <a href="#activity" data-nav="activity"><i data-icon="pulse"></i><span>Activity</span></a>
+          <a href="#settings" data-nav="settings"><i data-icon="sliders"></i><span>Settings</span></a>
+          <a href="#setup" data-nav="setup" id="setup-nav"><i data-icon="rocket"></i><span>Setup</span><b class="nav-badge" id="setup-badge" hidden></b></a>
         </nav>
-        <div class="sidebar-card">
-          <span class="eyebrow">Instagram account</span>
-          <div class="account-line">
-            <span class="avatar">IG</span>
-            <div><strong>Your account</strong><small id="connection-copy">Checking connection…</small></div>
-          </div>
-        </div>
+
+        <a class="sponsor" href="https://swipefast.io" target="_blank" rel="noopener">
+          <small>Sponsored by</small>
+          <strong>Swipefast</strong>
+          <span>The checkout for creators. Send your DMs somewhere that sells.</span>
+        </a>
+        <button class="nav-button" id="lock-button" type="button"><i data-icon="lock"></i><span>Lock dashboard</span></button>
       </aside>
 
       <main>
-        <header class="topbar">
-          <div><span class="status-dot" id="status-dot"></span><span id="status-label">Not connected</span></div>
-          <button class="ghost-button" id="lock-button">Lock dashboard</button>
-        </header>
+        <!-- Home -->
+        <section class="view" id="view-home">
+          <header class="page-head">
+            <div><span class="eyebrow">Overview</span><h1>Home</h1><p>How your keyword automations are doing.</p></div>
+            <button class="btn primary" type="button" data-new-automation><i data-icon="plus"></i>New Automation</button>
+          </header>
 
-        <section class="view active" id="rules-view">
-          <div class="page-heading">
-            <div><p class="eyebrow">Instagram automation</p><h1>Turn comments into conversations.</h1><p>When someone uses a keyword, MakerChat sends the right resource automatically.</p></div>
-            <button class="primary-button" id="new-rule-button">Create automation</button>
+          <a class="setup-banner" href="#setup" id="setup-banner" hidden>
+            <span class="ring" id="banner-ring"></span>
+            <span><strong>Finish setting up TinyChat</strong><small id="banner-copy">A few steps left before your automations can reply.</small></span>
+            <span class="btn primary">Continue setup</span>
+          </a>
+
+          <div class="kpis">
+            <article class="kpi"><span class="kpi-icon blue"><i data-icon="send"></i></span><span>DMs sent</span><strong id="kpi-sent">—</strong><small>All time</small><svg class="spark" id="kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"></svg></article>
+            <article class="kpi"><span class="kpi-icon violet"><i data-icon="users"></i></span><span>Contacts reached</span><strong id="kpi-contacts">—</strong><small>Unique people</small></article>
+            <article class="kpi"><span class="kpi-icon green"><i data-icon="zap"></i></span><span>Live automations</span><strong id="kpi-live">—</strong><small id="kpi-live-sub">&nbsp;</small></article>
+            <article class="kpi"><span class="kpi-icon red"><i data-icon="alert"></i></span><span>Failed sends</span><strong id="kpi-failed">—</strong><small>All time</small></article>
           </div>
 
-          <div class="metric-grid">
-            <article class="metric"><span>Active automations</span><strong id="active-count">—</strong><small>Listening for keywords</small></article>
-            <article class="metric"><span>Replies sent</span><strong id="sent-count">—</strong><small>Last 100 events</small></article>
-            <article class="metric"><span>Failed sends</span><strong id="failed-count">—</strong><small>Needs attention</small></article>
+          <div class="home-grid">
+            <article class="card">
+              <div class="card-head"><div><h2>DMs sent</h2><small class="muted">Last 14 days</small></div><strong class="card-figure" id="chart-total">—</strong></div>
+              <div class="chart" id="chart"></div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2>Recent activity</h2><a class="link" href="#activity">View all</a></div>
+              <ul class="feed" id="feed"></ul>
+            </article>
           </div>
 
-          <form class="comment-reply-card" id="comment-reply-form">
-            <div class="comment-reply-heading">
-              <div class="feature-icon" aria-hidden="true">↳</div>
-              <div><h2>Public comment reply</h2><p>After a matching comment gets its DM, reply publicly so they know to check their inbox.</p></div>
-              <label class="compact-switch"><span class="sr-only">Enable public comment replies</span><input type="checkbox" id="comment-reply-enabled" checked /><span></span></label>
-            </div>
-            <div class="comment-reply-controls">
-              <label for="comment-reply-text">Reply message</label>
-              <div class="inline-field"><input id="comment-reply-text" maxlength="500" value="Sent! Check your DMs" required /><button class="secondary-button" type="submit">Save reply</button></div>
-              <small><span id="comment-reply-count">20</span>/500 characters · Applies to all comment automations</small>
-            </div>
-          </form>
-
-          <div class="section-row"><div><h2>Keyword automations</h2><p>Rules are checked in the order shown.</p></div><div class="source-key"><span>Comment</span><span>DM</span></div></div>
-          <div class="rule-list" id="rule-list"><div class="empty-state">Loading your automations…</div></div>
+          <h2 class="section-title">Start from a template</h2>
+          <div class="templates" id="home-templates"></div>
         </section>
 
-        <section class="view" id="activity-view">
-          <div class="page-heading"><div><p class="eyebrow">Delivery history</p><h1>Activity</h1><p>The latest webhook events and automated replies.</p></div><button class="secondary-button" id="refresh-logs">Refresh</button></div>
-          <div class="table-card"><table><thead><tr><th>Time</th><th>Keyword</th><th>Source</th><th>Incoming message</th><th>Status</th></tr></thead><tbody id="log-body"></tbody></table></div>
+        <!-- Contacts -->
+        <section class="view" id="view-contacts">
+          <header class="page-head">
+            <div><span class="eyebrow">Audience</span><h1>Contacts</h1><p>Everyone who has commented or messaged a keyword.</p></div>
+          </header>
+          <div class="toolbar">
+            <span class="count-label" id="contacts-count"></span>
+            <label class="search"><i data-icon="search"></i><input id="contact-search" type="search" placeholder="Search contacts" /></label>
+          </div>
+          <div class="card table-card">
+            <table>
+              <thead><tr><th>Contact</th><th>Last message</th><th>Keyword</th><th class="num">Interactions</th><th class="num">DMs sent</th><th>Last seen</th></tr></thead>
+              <tbody id="contacts-body"></tbody>
+            </table>
+          </div>
         </section>
 
-        <section class="view" id="setup-view">
-          <div class="page-heading"><div><p class="eyebrow">One-time connection</p><h1>Setup</h1><p>Everything MakerChat needs to listen and reply safely.</p></div></div>
-          <div class="setup-grid">
-            <article class="setup-card"><span class="step">1</span><h3>Deploy the Worker</h3><p>Create the D1 database, add the secrets, apply migrations, and deploy.</p><code>npm run deploy</code></article>
-            <article class="setup-card"><span class="step">2</span><h3>Connect Meta</h3><p>Set this as the callback URL in your Meta app and use your private verification token.</p><button class="copy-field" id="copy-webhook"><span id="webhook-url">…/webhook</span><b>Copy</b></button></article>
-            <article class="setup-card"><span class="step">3</span><h3>Subscribe to events</h3><p>Subscribe the Instagram object to <strong>comments</strong> and <strong>messages</strong>, then complete access testing.</p></article>
-            <article class="setup-card"><span class="step">4</span><h3>Run a dry test</h3><p>Test the matching logic here without sending a real Instagram message.</p><form id="test-form"><input id="test-text" placeholder="Try: send me the brain" required /><select id="test-source"><option value="comment">Comment</option><option value="dm">DM</option></select><button class="secondary-button">Test match</button></form><div id="test-result"></div></article>
+        <!-- Automations -->
+        <section class="view" id="view-automations">
+          <header class="page-head">
+            <div><span class="eyebrow">Keyword rules</span><h1>Automation</h1><p>Keyword rules run top to bottom. The first match wins.</p></div>
+            <button class="btn primary" type="button" data-new-automation><i data-icon="plus"></i>New Automation</button>
+          </header>
+          <div class="toolbar">
+            <div class="tabs" id="rule-tabs" role="tablist">
+              <button type="button" data-tab="all" class="active">All <span id="tab-all"></span></button>
+              <button type="button" data-tab="live">Live <span id="tab-live"></span></button>
+              <button type="button" data-tab="paused">Paused <span id="tab-paused"></span></button>
+            </div>
+            <label class="search"><i data-icon="search"></i><input id="rule-search" type="search" placeholder="Search automations" /></label>
+          </div>
+          <div class="card table-card">
+            <table class="clickable">
+              <thead><tr><th>Name</th><th class="num">Runs</th><th class="num">Failed</th><th>Last run</th><th>Modified</th><th>Status</th></tr></thead>
+              <tbody id="automations-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Activity -->
+        <section class="view" id="view-activity">
+          <header class="page-head">
+            <div><span class="eyebrow">Delivery log</span><h1>Activity</h1><p>The latest 100 webhook events and what TinyChat did with them.</p></div>
+            <button class="btn" type="button" id="refresh-logs"><i data-icon="refresh"></i>Refresh</button>
+          </header>
+          <div class="toolbar">
+            <div class="tabs" id="log-tabs">
+              <button type="button" data-filter="all" class="active">All</button>
+              <button type="button" data-filter="sent">Sent</button>
+              <button type="button" data-filter="ignored">No match</button>
+              <button type="button" data-filter="failed">Failed</button>
+            </div>
+          </div>
+          <div class="card table-card">
+            <table>
+              <thead><tr><th>Time</th><th>Contact</th><th>Channel</th><th>Message</th><th>Automation</th><th>Status</th></tr></thead>
+              <tbody id="log-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Setup -->
+        <section class="view" id="view-setup">
+          <header class="page-head">
+            <div><span class="eyebrow">Get connected</span><h1>Setup</h1><p>Connect your Instagram account. It takes about 15 minutes, and you only do it once.</p></div>
+          </header>
+          <div class="progress-card card">
+            <div><strong id="setup-progress-label">Checking your setup…</strong><small class="muted" id="setup-progress-sub">Steps tick themselves off as TinyChat detects them.</small></div>
+            <div class="progress"><span id="setup-progress-bar"></span></div>
+          </div>
+
+          <ol class="steps">
+            <li class="step" data-step="app">
+              <div class="step-num"><span>1</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Create your Meta app</h2>
+                <p>Meta needs an "app" before it lets software reply for you. It's free and private to you.</p>
+                <ol class="howto">
+                  <li>Go to <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers</a> and log in with the Facebook account that manages your business.</li>
+                  <li>Click <b>Create app</b>, give it any name (for example "TinyChat"), and choose the use case <b>Manage messaging &amp; content on Instagram</b>.</li>
+                  <li>Finish the wizard. You land on the app dashboard. Keep that tab open.</li>
+                </ol>
+                <p class="note">Your Instagram account must be a <b>Business</b> or <b>Creator</b> account. Switch in Instagram → Settings → Account type and tools.</p>
+              </div>
+            </li>
+
+            <li class="step" data-step="instagram">
+              <div class="step-num"><span>2</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Connect your Instagram account</h2>
+                <div class="step-todo">
+                  <ol class="howto">
+                    <li>In your Meta app, open <b>Use cases → Customize → API setup with Instagram login</b>.</li>
+                    <li>Under <b>Generate access tokens</b>, click <b>Add account</b>, log in to Instagram, then click <b>Generate token</b>.</li>
+                    <li>Copy the token and paste it here.</li>
+                  </ol>
+                  <form class="inline-form" id="token-form">
+                    <input id="token-input" type="password" placeholder="Paste your access token (starts with IG…)" autocomplete="off" required />
+                    <button class="btn primary">Connect</button>
+                  </form>
+                </div>
+                <div class="step-done-copy"><p id="instagram-done"></p></div>
+                <p class="form-error" id="token-error"></p>
+              </div>
+            </li>
+
+            <li class="step" data-step="secret">
+              <div class="step-num"><span>3</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Add your app secret</h2>
+                <div class="step-todo">
+                  <p>On the same <b>API setup with Instagram login</b> page, find <b>Instagram app secret</b>, click <b>Show</b> and copy it. TinyChat uses it to check that messages really come from Meta.</p>
+                  <form class="inline-form" id="secret-form">
+                    <input id="secret-input" type="password" placeholder="32-character app secret" autocomplete="off" required />
+                    <button class="btn primary">Save</button>
+                  </form>
+                </div>
+                <div class="step-done-copy"><p id="secret-done"></p></div>
+                <p class="form-error" id="secret-error"></p>
+              </div>
+            </li>
+
+            <li class="step" data-step="webhook">
+              <div class="step-num"><span>4</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Point Meta at TinyChat</h2>
+                <p>Still on that page, under <b>Configure webhooks</b>, paste these two values and click <b>Verify and save</b>. Then switch on <b>comments</b> and <b>messages</b> in the list of webhook fields.</p>
+                <div class="copy-grid">
+                  <span class="field-label">Callback URL</span>
+                  <button class="copy" type="button" data-copy="webhook"><code id="setup-webhook-url">…/webhook</code><i data-icon="copy"></i></button>
+                  <span class="field-label">Verify token</span>
+                  <button class="copy" type="button" data-copy="verify"><code id="setup-verify-token">…</code><i data-icon="copy"></i></button>
+                </div>
+                <ul class="checks">
+                  <li id="check-verified"><i data-icon="check"></i>Meta verified the webhook</li>
+                  <li id="check-event"><i data-icon="check"></i>First event received from Instagram</li>
+                </ul>
+              </div>
+            </li>
+
+            <li class="step" data-step="messages">
+              <div class="step-num"><span>5</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Allow message access in Instagram</h2>
+                <p>In the Instagram app, go to <b>Settings → Messages and story replies → Message controls → Connected tools</b> and switch on <b>Allow access to messages</b>.</p>
+                <label class="check-row"><input type="checkbox" id="messages-allowed" /> I've switched it on</label>
+              </div>
+            </li>
+
+            <li class="step" data-step="test">
+              <div class="step-num"><span>6</span><i data-icon="check"></i></div>
+              <div class="step-body">
+                <h2>Send yourself a test</h2>
+                <p>From a <b>different</b> Instagram account, comment <span class="kw" id="test-keyword">swipe</span> on one of your posts. The DM should arrive within a few seconds and this step ticks itself off.</p>
+                <p class="note">Your own account's comments are ignored, so the test has to come from another account. Comments work for everyone straight away. Keyword DMs and story replies need <a href="https://developers.facebook.com/docs/instagram-platform/app-review" target="_blank" rel="noopener">Advanced Access</a> from Meta.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" id="view-settings">
+          <header class="page-head">
+            <div><span class="eyebrow">Workspace</span><h1>Settings</h1><p>Your Instagram connection and the replies every automation shares.</p></div>
+          </header>
+          <div class="settings-grid">
+            <article class="card setting">
+              <div class="setting-head"><span class="node-icon ig"><i data-icon="instagram"></i></span><div><h2>Instagram connection</h2><p id="connection-copy">Checking…</p></div></div>
+              <dl class="facts">
+                <div><dt>Account ID</dt><dd id="account-id">—</dd></div>
+                <div><dt>Webhook URL</dt><dd><button class="copy" type="button" id="copy-webhook"><code id="webhook-url">…/webhook</code><i data-icon="copy"></i></button></dd></div>
+                <div><dt>Subscribed fields</dt><dd><code>comments</code> <code>messages</code></dd></div>
+              </dl>
+            </article>
+
+            <form class="card setting" id="comment-reply-form">
+              <div class="setting-head">
+                <span class="node-icon reply"><i data-icon="reply"></i></span>
+                <div><h2>Public comment reply</h2><p>Posted under a matching comment after the DM goes out, so people know to check their inbox.</p></div>
+                <label class="switch"><span class="sr-only">Enable public comment replies</span><input type="checkbox" id="comment-reply-enabled" checked /><span></span></label>
+              </div>
+              <label class="field"><span class="field-label">Reply text</span><input id="comment-reply-text" maxlength="500" required /></label>
+              <div class="setting-foot"><small class="muted"><span id="comment-reply-count">0</span>/500 · Keep keywords out of it</small><button class="btn" type="submit">Save reply</button></div>
+            </form>
+
+            <form class="card setting" id="test-form">
+              <div class="setting-head"><span class="node-icon when"><i data-icon="zap"></i></span><div><h2>Dry-run a message</h2><p>See which automation would fire. Nothing is sent.</p></div></div>
+              <div class="inline">
+                <input id="test-text" placeholder="Try: swipe please!" required />
+                <select id="test-source"><option value="comment">Comment</option><option value="dm">DM</option></select>
+                <button class="btn">Test</button>
+              </div>
+              <div id="test-result" class="test-result"></div>
+            </form>
+
+            <article class="card setting support-card">
+              <div class="setting-head"><span class="node-icon heart"><i data-icon="heart"></i></span><div><h2>Support TinyChat</h2><p>TinyChat is 100% free and open source. If it saves you time, chip in to keep it that way.</p></div></div>
+              <div class="setting-foot"><small class="muted">Sponsored by <a class="link" href="https://swipefast.io" target="_blank" rel="noopener">Swipefast</a></small><a class="btn primary" href="https://jacobpegs.swipefast.io/tinychat" target="_blank" rel="noopener"><i data-icon="heart"></i>Donate $5</a></div>
+            </article>
           </div>
         </section>
       </main>
     </div>
 
-    <dialog id="login-dialog" class="modal" aria-labelledby="login-title">
-      <form method="dialog" id="login-form">
-        <div class="modal-brand"><span class="brand-mark">M</span></div>
-        <p class="eyebrow">Private dashboard</p><h2 id="login-title">Unlock MakerChat</h2><p>Enter the admin token you added to your Worker secrets.</p>
-        <label>Admin token<input id="admin-token" type="password" autocomplete="current-password" required /></label>
-        <p class="form-error" id="login-error"></p><button class="primary-button full-width" value="default">Open dashboard</button>
+    <!-- Flow builder -->
+    <section class="builder" id="builder" hidden>
+      <header class="builder-bar">
+        <button class="icon-btn" type="button" id="builder-back" aria-label="Back to automations"><i data-icon="back"></i></button>
+        <div class="builder-title"><small>Automation</small><strong id="builder-name">New automation</strong></div>
+        <span class="status-pill" id="builder-status">Draft</span>
+        <span class="unsaved" id="builder-unsaved" hidden>Unsaved changes</span>
+        <span class="spacer"></span>
+        <button class="btn ghost danger" type="button" id="builder-delete" hidden><i data-icon="trash"></i><span>Delete</span></button>
+        <label class="live-toggle"><span>Live</span><span class="switch"><input type="checkbox" id="b-enabled" checked /><span></span></span></label>
+        <button class="btn primary" type="button" id="builder-save">Save</button>
+      </header>
+
+      <div class="builder-body">
+        <div class="canvas" id="canvas">
+          <div class="flow" id="flow">
+            <svg class="edges" id="edges" aria-hidden="true"></svg>
+
+            <article class="node" id="node-trigger">
+              <div class="node-head" data-drag><span class="node-icon when"><i data-icon="zap"></i></span><div><small>Trigger</small><strong>When…</strong></div></div>
+              <div class="node-body">
+                <label class="trigger-opt" id="opt-comment">
+                  <input type="checkbox" id="b-src-comment" />
+                  <span class="ig-chip"><i data-icon="instagram"></i></span>
+                  <span><strong>User comments on your post or reel</strong><small>Any post or reel on your account</small></span>
+                  <i class="check" data-icon="check"></i>
+                </label>
+                <label class="trigger-opt" id="opt-dm">
+                  <input type="checkbox" id="b-src-dm" />
+                  <span class="ig-chip"><i data-icon="message"></i></span>
+                  <span><strong>User sends you a DM</strong><small>Includes story replies · needs Advanced Access</small></span>
+                  <i class="check" data-icon="check"></i>
+                </label>
+                <label class="field"><span class="field-label">Keyword</span><input id="b-keyword" maxlength="80" placeholder="e.g. SWIPE" autocomplete="off" /></label>
+                <div class="field">
+                  <span class="field-label">Match</span>
+                  <div class="segmented" id="b-match">
+                    <button type="button" data-mode="word">Whole word</button>
+                    <button type="button" data-mode="contains">Contains</button>
+                    <button type="button" data-mode="exact">Exact</button>
+                  </div>
+                  <small class="hint" id="b-match-hint"></small>
+                </div>
+              </div>
+              <div class="node-foot">Then<span class="port out"></span></div>
+            </article>
+
+            <article class="node" id="node-dm">
+              <span class="port in"></span>
+              <div class="node-head" data-drag><span class="node-icon ig"><i data-icon="instagram"></i></span><div><small>Instagram</small><strong>Send Message</strong></div></div>
+              <div class="node-body">
+                <textarea id="b-reply" class="bubble-input" maxlength="1000" rows="6" placeholder="Here's the link I promised 👇&#10;&#10;https://swipefast.io"></textarea>
+                <small class="hint"><span id="b-reply-count">0</span>/1,000 · Links show as a preview in Instagram</small>
+              </div>
+              <div class="node-foot">Next step<span class="port out"></span></div>
+            </article>
+
+            <article class="node" id="node-public">
+              <span class="port in"></span>
+              <div class="node-head" data-drag>
+                <span class="node-icon reply"><i data-icon="reply"></i></span><div><small>Instagram</small><strong>Reply to comment</strong></div>
+                <label class="switch small"><span class="sr-only">Public reply on</span><input type="checkbox" id="b-public-enabled" /><span></span></label>
+              </div>
+              <div class="node-body">
+                <input id="b-public-text" class="bubble-input" maxlength="500" />
+                <small class="hint">Shared by every comment automation. Keep keywords out of it.</small>
+              </div>
+            </article>
+          </div>
+
+          <div class="canvas-tools">
+            <button type="button" id="zoom-out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button type="button" id="zoom-fit" aria-label="Fit to screen"><i data-icon="fit"></i></button>
+            <button type="button" id="zoom-in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          </div>
+          <p class="canvas-tip">Drag the canvas to pan · drag a step by its header</p>
+        </div>
+
+        <aside class="preview">
+          <div class="preview-head"><strong>Preview</strong><small>What your follower sees</small></div>
+          <div class="phone"><div class="phone-screen" id="phone"></div></div>
+          <p class="form-error" id="builder-error"></p>
+        </aside>
+      </div>
+    </section>
+
+    <dialog id="template-dialog" class="modal wide" aria-labelledby="template-title">
+      <form method="dialog">
+        <div class="dialog-top"><div><h2 id="template-title">New automation</h2><p>Pick a starting point. You can change everything in the builder.</p></div><button class="icon-btn" value="cancel" aria-label="Close"><i data-icon="x"></i></button></div>
+        <div class="templates" id="dialog-templates"></div>
       </form>
     </dialog>
 
-    <dialog id="rule-dialog" class="modal wide" aria-labelledby="rule-title">
-      <form method="dialog" id="rule-form">
-        <div class="dialog-top"><div><p class="eyebrow">Automation rule</p><h2 id="rule-title">Create automation</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
-        <input id="rule-id" type="hidden" />
-        <div class="form-grid"><label>Keyword<input id="keyword" maxlength="80" placeholder="brain" required /></label><label>Match when<select id="match-mode"><option value="word">Whole word appears</option><option value="exact">Message equals keyword</option><option value="contains">Text contains keyword</option></select></label></div>
-        <label>Automatic DM<textarea id="reply" maxlength="1000" rows="7" placeholder="Here’s the resource I promised…" required></textarea><small><span id="reply-count">0</span>/1,000 characters</small></label>
-        <fieldset><legend>Listen on</legend><label class="check"><input type="checkbox" id="source-comment" checked /> Instagram comments</label><label class="check"><input type="checkbox" id="source-dm" checked /> Incoming DMs</label></fieldset>
-        <label class="switch-row"><span><strong>Automation enabled</strong><small>Start matching as soon as it’s saved.</small></span><input type="checkbox" id="enabled" checked /></label>
-        <p class="form-error" id="rule-error"></p><div class="dialog-actions"><button class="danger-button hidden" type="button" id="delete-rule">Delete</button><span></span><button class="ghost-button" value="cancel">Cancel</button><button class="primary-button" value="default">Save automation</button></div>
+    <dialog id="login-dialog" class="modal" aria-labelledby="login-title">
+      <div class="no-admin" id="no-admin" hidden>
+        <span class="brand-mark lg"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.15L4 20.5l1.35-4.9A8 8 0 1 1 21 12z"/><path d="M12.6 7.5 9.8 12.4h3.1l-1.5 4.1 3.4-5.3h-3.1l.9-3.7z" fill="#fff" stroke-width="1.2"/></svg></span>
+        <h2>Set your dashboard password</h2>
+        <p>TinyChat is running, but it doesn't have a password yet.</p>
+        <ol class="howto">
+          <li>Open the <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Cloudflare dashboard</a> and click your <b>tinychat</b> Worker.</li>
+          <li>Go to <b>Settings → Variables and Secrets → Add</b>.</li>
+          <li>Choose type <b>Secret</b>, name it <code>ADMIN_TOKEN</code>, paste a long random password and click <b>Deploy</b>.</li>
+          <li>Come back here and reload the page.</li>
+        </ol>
+      </div>
+      <form method="dialog" id="login-form">
+        <span class="brand-mark lg"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.15L4 20.5l1.35-4.9A8 8 0 1 1 21 12z"/><path d="M12.6 7.5 9.8 12.4h3.1l-1.5 4.1 3.4-5.3h-3.1l.9-3.7z" fill="#fff" stroke-width="1.2"/></svg></span>
+        <h2 id="login-title">Unlock TinyChat</h2>
+        <p>Enter the dashboard password you chose when you deployed TinyChat.</p>
+        <label class="field"><span class="field-label">Dashboard password</span><input id="admin-token" type="password" autocomplete="current-password" required /></label>
+        <p class="form-error" id="login-error"></p>
+        <button class="btn primary full" value="default">Open dashboard</button>
+        <p class="login-foot">Free &amp; open source · Sponsored by <a href="https://swipefast.io" target="_blank" rel="noopener">Swipefast</a></p>
       </form>
     </dialog>
+
     <div class="toast" id="toast" role="status"></div>
     <script type="module" src="/app.js"></script>
   </body>

@@ -1,19 +1,28 @@
 {
-  "name": "makerchat",
+  "name": "tinychat",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "npm run db:migrate && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "types": "wrangler types",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && wrangler deploy --dry-run"
+    "check": "npm run typecheck && npm test && wrangler deploy --dry-run",
+    "db:migrate": "wrangler d1 migrations apply DB --remote"
   },
   "devDependencies": {
     "typescript": "latest",
     "vitest": "latest",
     "wrangler": "latest"
+  },
+  "description": "Instagram keyword automation you own: comment a keyword, get the DM.",
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_TOKEN": {
+        "description": "The password for your TinyChat dashboard. Make it long and random, and save it in your password manager."
+      }
+    }
   }
 }

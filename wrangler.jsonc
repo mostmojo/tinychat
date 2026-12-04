@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "makerchat",
+  "name": "tinychat",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-30",
   "compatibility_flags": ["nodejs_compat"],
@@ -13,14 +13,17 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "makerchat",
-      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
+      "database_name": "tinychat",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
     "META_API_VERSION": "v27.0",
     "META_GRAPH_HOST": "https://graph.facebook.com"
+  },
+  "triggers": {
+    "crons": ["17 4 * * *"]
   },
   "observability": {
     "enabled": true,

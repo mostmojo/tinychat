@@ -1,6 +1,6 @@
 <div align="center">
 
-# MakerChat
+# TinyChat
 
 **Comment a keyword. Get the DM.**
 
@@ -12,18 +12,25 @@ One Cloudflare Worker, one D1 database and about 400 lines of TypeScript. No per
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![Instagram API](https://img.shields.io/badge/Instagram-Graph%20API-E4405F?logo=instagram&logoColor=white)](https://developers.facebook.com/docs/instagram-platform)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
+[![Sponsored by Swipefast](https://img.shields.io/badge/Sponsored%20by-Swipefast-FC176F)](https://swipefast.io)
 
-<img src="docs/demo.gif" width="320" alt="Someone comments SWIPE on a post, MakerChat matches the keyword and instantly sends them a DM with the link">
+**100% free and open source.** [Sponsored by Swipefast](https://swipefast.io), the checkout for creators.
+
+<img src="docs/demo.gif" width="320" alt="Someone comments SWIPE on a post, TinyChat matches the keyword and instantly sends them a DM with the link">
 
 </div>
 
 ---
 
-## Why MakerChat
+> [!IMPORTANT]
+> **TinyChat works on posts and Reels straight away. Stories need Meta's approval.**
+> A reply to a story reaches you as a DM, and Meta only lets apps answer DMs from the public after it approves them through [App Review](https://developers.facebook.com/docs/instagram-platform/app-review) (Advanced Access). Until then, keyword DMs and story replies only work from accounts you add as testers on your Meta app. [More detail below](#standard-vs-advanced-access).
+
+## Why TinyChat
 
 You post *"Comment SWIPE and I'll send you the link."* A few hundred people comment. Then you either reply by hand all evening or pay a SaaS tool by the contact.
 
-MakerChat is the third option. It's a small, readable app that runs on **your** Cloudflare account and uses **your** Meta app. Rules, delivery history and access tokens never leave your infrastructure.
+TinyChat is the third option. It's a small, readable app that runs on **your** Cloudflare account and uses **your** Meta app. Rules, delivery history and access tokens never leave your infrastructure.
 
 - **Owned, not rented.** Your rules and history live in your own D1 database. There's no vendor lock-in and nobody can change your pricing.
 - **Small enough to read.** The whole backend is four TypeScript files. You can audit it in one sitting.
@@ -51,7 +58,7 @@ sequenceDiagram
     autonumber
     participant F as Follower
     participant IG as Instagram
-    participant W as MakerChat Worker
+    participant W as TinyChat Worker
     participant DB as D1
     F->>IG: Comments "Swipe" on your post
     IG->>W: POST /webhook (signed)
@@ -67,13 +74,33 @@ sequenceDiagram
 
 Rules are checked in the order they were created. The first match wins.
 
-## Quick start (local)
+## Install (no coding, about 20 minutes)
 
-**You need** Node.js 20+ and a Cloudflare account. You don't need a Meta app to explore the dashboard locally.
+> TinyChat is free, sponsored by [**Swipefast**](https://swipefast.io). Need somewhere to send people once they comment? Swipefast gives you a checkout, upsells and delivery in minutes.
+
+You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a free [GitHub account](https://github.com/signup) and an Instagram **Business** or **Creator** account.
+
+**1. Deploy.** Click the button and follow Cloudflare's screens. It copies TinyChat into your GitHub account and creates its database for you.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mostmojo/tinychat)
+
+When it asks for `ADMIN_TOKEN`, make up a long password and save it in your password manager. That's your dashboard login.
+
+**2. Open your dashboard.** Cloudflare shows your new address when it finishes, something like `https://tinychat.your-name.workers.dev`. Open it and log in with your password.
+
+**3. Follow the Setup page.** It walks you through creating your Meta app, connecting Instagram and pointing Meta's webhook at TinyChat. Each step ticks itself off when TinyChat detects it, and the last one is a real test comment.
+
+That's it. Your Instagram token renews itself every week, so you don't need to come back and reconnect.
+
+Your automations reply to comments on **posts and Reels** right away. Replies to **stories** and keyword **DMs** need Meta's App Review first. See [Standard vs Advanced access](#standard-vs-advanced-access).
+
+## Install from the terminal (developers)
+
+**You need** Node.js 20+ and a Cloudflare account.
 
 ```bash
-git clone https://github.com/mostmojo/makerchat.git
-cd makerchat
+git clone https://github.com/mostmojo/tinychat.git
+cd tinychat
 npm install
 cp .dev.vars.example .dev.vars        # then set ADMIN_TOKEN to anything long and random
 npx wrangler d1 migrations apply DB --local
@@ -82,52 +109,29 @@ npm run dev
 
 Open <http://localhost:8787> and unlock the dashboard with your `ADMIN_TOKEN`. The migrations seed three example rules (`brain`, `swipe`, `micro`) so you can try the **dry-run matcher** straight away.
 
-## Deploy to Cloudflare
-
-**1. Create your database**
+To deploy:
 
 ```bash
 npx wrangler login
-npx wrangler d1 create makerchat
-```
-
-In [`wrangler.jsonc`](wrangler.jsonc), replace `REPLACE_WITH_YOUR_DATABASE_ID` with the `database_id` that command prints.
-
-**2. Add your secrets.** They live in Cloudflare and never in the repo or the browser.
-
-```bash
+npx wrangler d1 create tinychat           # paste the printed database_id into wrangler.jsonc
 npx wrangler secret put ADMIN_TOKEN
-npx wrangler secret put META_VERIFY_TOKEN
-npx wrangler secret put META_APP_SECRET
-npx wrangler secret put META_ACCESS_TOKEN
-npx wrangler secret put INSTAGRAM_USER_ID
+npm run deploy                            # applies migrations, then deploys
 ```
 
-**3. Migrate and ship**
+Then open your Worker URL and follow the **Setup** page. If you'd rather keep Meta credentials as Worker secrets, set `META_ACCESS_TOKEN`, `META_APP_SECRET`, `INSTAGRAM_USER_ID` and `META_VERIFY_TOKEN` with `wrangler secret put`. Secrets always take precedence over values saved in the dashboard, and the Setup page shows them as "Set by Worker secret". Tokens kept as secrets aren't renewed automatically.
 
-```bash
-npx wrangler d1 migrations apply DB --remote
-npm run deploy
-```
+## What the Setup page covers
 
-Wrangler prints your URL, for example `https://makerchat.YOUR-SUBDOMAIN.workers.dev`. That's your dashboard, and `/webhook` on that URL is your webhook callback.
+TinyChat uses the **Instagram API with Instagram Login**. For reference, the Setup page has you:
 
-## Connect Instagram
-
-MakerChat uses the **Instagram API with Instagram Login**. Your Instagram account must be a **Professional** account (Business or Creator).
-
-1. In [Meta for Developers](https://developers.facebook.com/apps/), create an app. Under **Use cases**, add *Manage messaging & content on Instagram*, then click **Customize**.
-2. Open **API setup with Instagram login**:
-   - **Generate access tokens.** Add your Instagram account and copy its token into `META_ACCESS_TOKEN` and its user ID into `INSTAGRAM_USER_ID`.
-   - **Configure webhooks.** Set the callback URL to `https://YOUR-WORKER.workers.dev/webhook` and the verify token to your `META_VERIFY_TOKEN`. Then subscribe to **`comments`** and **`messages`**.
-3. Copy the **Instagram app secret** into `META_APP_SECRET`. MakerChat uses it to verify every webhook.
-4. Make sure the app has these permissions:
-   - `instagram_business_basic`
-   - `instagram_business_manage_comments`
-   - `instagram_business_manage_messages`
+1. Create a Meta app with the use case *Manage messaging & content on Instagram*.
+2. In **API setup with Instagram login**, generate an access token for your account and paste it into TinyChat. TinyChat looks up your account ID and username from it.
+3. Paste the **Instagram app secret** from the same page. TinyChat checks it belongs to the same app as the token and uses it to verify every webhook.
+4. Under **Configure webhooks**, paste TinyChat's callback URL and verify token, then subscribe to **`comments`** and **`messages`**.
 5. In the Instagram app, turn on **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
+6. Comment your keyword on one of your posts from another account.
 
-Comment `swipe` on one of your posts from another account. A DM should arrive within a couple of seconds, and the event shows up on the dashboard's **Activity** tab.
+The app needs `instagram_business_basic`, `instagram_business_manage_comments` and `instagram_business_manage_messages`, which come with that use case.
 
 ### Standard vs Advanced access
 
@@ -142,15 +146,19 @@ Instagram stories have no comment section: a reply to a story arrives as a **DM*
 
 ## Configuration
 
+The only required setting is `ADMIN_TOKEN`. The Setup page saves everything else in your D1 database. Developers can set any of these as Worker secrets instead, and a secret always wins over a saved value.
+
 | Variable | Where | Purpose |
 |---|---|---|
-| `ADMIN_TOKEN` | secret | Password for the dashboard and every `/api/*` route |
-| `META_VERIFY_TOKEN` | secret | Any random string. Meta echoes it back when you register the webhook |
-| `META_APP_SECRET` | secret | Verifies the `X-Hub-Signature-256` header on incoming webhooks |
-| `META_ACCESS_TOKEN` | secret | Instagram user access token used to send replies |
-| `INSTAGRAM_USER_ID` | secret | The Instagram professional account that sends the DMs |
+| `ADMIN_TOKEN` | secret (required) | Password for the dashboard and every `/api/*` route |
+| `META_ACCESS_TOKEN` | Setup page or secret | Instagram user access token used to send replies. Renewed weekly when saved from the Setup page |
+| `META_APP_SECRET` | Setup page or secret | Verifies the `X-Hub-Signature-256` header on incoming webhooks |
+| `INSTAGRAM_USER_ID` | Setup page or secret | The Instagram professional account that sends the DMs. Filled in automatically from the token |
+| `META_VERIFY_TOKEN` | Setup page or secret | Meta echoes it back when you register the webhook. Generated for you |
 | `META_GRAPH_HOST` | `wrangler.jsonc` | Graph API host. Default `https://graph.facebook.com` |
 | `META_API_VERSION` | `wrangler.jsonc` | Graph API version. Default `v27.0` |
+
+A daily cron trigger (`17 4 * * *`) renews a dashboard-saved token once it's a week old. Instagram tokens otherwise expire after 60 days.
 
 ## Matching
 
@@ -166,10 +174,13 @@ Each rule also chooses which sources it listens to: **comments**, **DMs**, or bo
 
 ## Dashboard
 
-- **Automations:** create, edit, enable or disable keyword rules, and see counts of active rules, sent replies and failures.
-- **Public comment reply:** one setting for all comment rules. It's the public reply posted under a matched comment after the DM goes out.
-- **Activity:** the last 100 webhook events, each with the keyword it matched, its source and a status of `sent`, `ignored` or `failed`, plus Meta's error message if it failed.
-- **Setup:** a setup checklist, your webhook URL with one-click copy, and a dry-run box that shows which rule *would* fire, without sending anything.
+- **Home:** DMs sent, contacts reached, live automations and failed sends, a 14-day chart and a recent activity feed.
+- **Automation:** every keyword rule with its run count, failures and last run. Switch rules on or off right from the list.
+- **Flow builder:** each automation opens as a visual flow (**When…** → **Send Message** → **Reply to comment**) with a live phone preview of what your follower sees. Save with `⌘S`.
+- **Contacts:** everyone who has commented or DMed a keyword, with their last message and how many DMs they've received.
+- **Activity:** the last 100 webhook events, filterable by sent, no match or failed, with Meta's error message when a send fails.
+- **Setup:** a step-by-step checklist that connects your Instagram account and ticks each step off as TinyChat detects it.
+- **Settings:** connection status, your webhook URL with one-click copy, the shared public comment reply and a dry-run box that shows which rule *would* fire without sending anything.
 
 ## API
 
@@ -177,13 +188,19 @@ Every `/api/*` route requires `Authorization: Bearer <ADMIN_TOKEN>`.
 
 | Method | Route | Description |
 |---|---|---|
+| `GET` | `/api/health` | Public. Whether `ADMIN_TOKEN` is set, so the login screen can explain what to do |
 | `GET` | `/webhook` | Meta webhook verification handshake |
 | `POST` | `/webhook` | Signed Meta webhook receiver |
 | `GET` | `/api/status` | Connection status (the account ID comes back masked) |
-| `GET` `POST` | `/api/rules` | List or create rules |
+| `GET` `POST` | `/api/rules` | List rules (with run counts) or create one |
 | `PUT` `DELETE` | `/api/rules/:id` | Update or delete a rule |
 | `GET` `PUT` | `/api/settings/comment-reply` | Read or update the public comment reply |
 | `GET` | `/api/logs` | Last 100 delivery events |
+| `GET` | `/api/overview` | Totals plus DMs sent per day for the last 14 days |
+| `GET` | `/api/contacts` | People who have triggered an automation |
+| `GET` | `/api/setup` | Setup progress (credentials are never returned) |
+| `PUT` `DELETE` | `/api/setup/instagram` | Connect or disconnect an Instagram token |
+| `PUT` | `/api/setup/app-secret` | Save the Instagram app secret |
 | `POST` | `/api/test-match` | Dry run: `{ "text": "swipe pls", "source": "comment" }` |
 
 ## Troubleshooting
@@ -191,9 +208,9 @@ Every `/api/*` route requires `Authorization: Bearer <ADMIN_TOKEN>`.
 | Symptom | Likely cause |
 |---|---|
 | Post comments work, but story replies and DMs do nothing | Standard access. See [Standard vs Advanced access](#standard-vs-advanced-access) |
-| Nothing shows up in **Activity** at all | Webhook not subscribed, a wrong callback URL, or `META_APP_SECRET` doesn't match (the signature check returns `401`) |
-| Activity shows `failed` | The error column has Meta's message. Usually an expired `META_ACCESS_TOKEN` or a missing permission |
-| A comment was `ignored` | No enabled rule matched. Paste the text into the dry-run box to see why |
+| Nothing shows up in **Activity** at all | Check step 4 on the Setup page: the webhook isn't verified or subscribed, or the app secret doesn't match (the signature check returns `401`) |
+| Activity shows `failed` | The error column has Meta's message. Usually an expired token (connect it again on the Setup page) or a missing permission |
+| A comment was `ignored` | No enabled rule matched. Paste the text into the dry-run box in **Settings** to see why |
 | Your own "Sent! Check your DMs" replies appear as `ignored` | Expected. Meta sends a webhook for your own comments too. Keep your public reply text free of keywords |
 
 To see exactly what Meta sends, run `npx wrangler tail`. Every webhook logs a content-free outline of its payload (`webhook_received`).
@@ -202,7 +219,8 @@ To see exactly what Meta sends, run `npx wrangler tail`. Every webhook logs a co
 
 ```
 src/
-  index.ts      Worker entry: webhook handler, delivery pipeline, admin API
+  index.ts      Worker entry: webhook handler, delivery pipeline, admin and setup API, token-refresh cron
+  config.ts     Resolves credentials: Worker secrets first, then values saved by the Setup page
   meta.ts       Signature verification, payload normalization, Graph API calls
   matching.ts   Keyword matching (word / contains / exact)
   types.ts      Shared types
@@ -223,7 +241,7 @@ npm run check       # typecheck + tests + deploy dry run
 
 - Webhooks are rejected unless their HMAC-SHA256 signature matches your app secret.
 - Admin tokens and verify tokens are compared in constant time.
-- Meta credentials exist only as Worker secrets. The dashboard never receives them.
+- Meta credentials live in Worker secrets or your own D1 database. The API never sends them back to the browser, only masked IDs.
 - Deliveries are recorded under Meta's event ID with a unique constraint, so retried webhooks are skipped instead of re-sent.
 
 Found a vulnerability? Please open a private security advisory rather than a public issue.
@@ -232,11 +250,19 @@ Found a vulnerability? Please open a private security advisory rather than a pub
 
 Issues and pull requests are welcome. Keep changes small, add a test for any behavior change, and run `npm run check` before opening a PR.
 
+## Support TinyChat
+
+TinyChat is free and always will be. If it saves you an evening of copy-pasting links, you can chip in to keep it that way.
+
+<a href="https://jacobpegs.swipefast.io/tinychat"><img src="https://img.shields.io/badge/Donate-%245-FC176F?style=for-the-badge" alt="Donate $5 to TinyChat"></a>
+
+Checkout by [Swipefast](https://swipefast.io).
+
 ## License
 
 [MIT](LICENSE). Do what you like with it; attribution is appreciated.
 
 <div align="center">
 <br>
-<sub>Built by a maker, for makers. If MakerChat saves you an evening of copy-pasting links, give it a ⭐</sub>
+<sub>Built for people building tiny empires. If TinyChat saves you an evening of copy-pasting links, give it a ⭐</sub>
 </div>

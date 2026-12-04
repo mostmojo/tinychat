@@ -1,4 +1,7 @@
+import type { AppConfig } from "./config";
 import type { NormalizedEvent } from "./types";
+
+const INSTAGRAM_GRAPH = "https://graph.instagram.com";
 
 type MetaMessaging = {
   sender?: { id?: string };
@@ -103,15 +106,14 @@ export async function verifyMetaSignature(rawBody: ArrayBuffer, signature: strin
   return crypto.subtle.verify("HMAC", key, hexToArrayBuffer(suppliedHex), rawBody);
 }
 
-export async function sendInstagramReply(env: Env, event: NormalizedEvent, text: string): Promise<string> {
+export async function sendInstagramReply(config: AppConfig, event: NormalizedEvent, text: string): Promise<string> {
   const recipient = event.source === "comment"
     ? { comment_id: event.commentId }
     : { id: event.senderId };
-  const base = env.META_GRAPH_HOST.replace(/\/$/, "");
-  const response = await fetch(`${base}/${env.META_API_VERSION}/${encodeURIComponent(env.INSTAGRAM_USER_ID)}/messages`, {
+  const response = await fetch(`${config.graphHost}/${config.apiVersion}/${encodeURIComponent(config.instagramUserId)}/messages`, {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${env.META_ACCESS_TOKEN}`,
+      "Authorization": `Bearer ${config.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ recipient, message: { text } }),
@@ -122,12 +124,11 @@ export async function sendInstagramReply(env: Env, event: NormalizedEvent, text:
   return result.message_id ?? result.id ?? "sent";
 }
 
-export async function sendInstagramCommentReply(env: Env, commentId: string, text: string): Promise<string> {
-  const base = env.META_GRAPH_HOST.replace(/\/$/, "");
-  const response = await fetch(`${base}/${env.META_API_VERSION}/${encodeURIComponent(commentId)}/replies`, {
+export async function sendInstagramCommentReply(config: AppConfig, commentId: string, text: string): Promise<string> {
+  const response = await fetch(`${config.graphHost}/${config.apiVersion}/${encodeURIComponent(commentId)}/replies`, {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${env.META_ACCESS_TOKEN}`,
+      "Authorization": `Bearer ${config.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ message: text }),
@@ -136,6 +137,42 @@ export async function sendInstagramCommentReply(env: Env, commentId: string, tex
   const result = await response.json<{ id?: string; error?: { message?: string } }>();
   if (!response.ok) throw new Error(result.error?.message ?? `Meta returned HTTP ${response.status}`);
   return result.id ?? "replied";
+}
+
+export interface InstagramProfile {
+  userId: string;
+  username: string;
+}
+
+/** Looks up the account behind an Instagram Login token. With an app secret, Meta also checks it matches the token's app. */
+export async function fetchInstagramProfile(accessToken: string, apiVersion: string, appSecret?: string): Promise<InstagramProfile> {
+  const url = new URL(`${INSTAGRAM_GRAPH}/${apiVersion}/me`);
+  url.searchParams.set("fields", "user_id,username");
+  if (appSecret) url.searchParams.set("appsecret_proof", await hmacHex(appSecret, accessToken));
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const raw = await response.text();
+  const result = JSON.parse(raw) as { username?: string; error?: { message?: string } };
+  // Read the ID from the raw text: 17-digit IDs lose precision if Meta sends them as JSON numbers.
+  const userId = raw.match(/"user_id"\s*:\s*"?(\d+)/)?.[1];
+  if (!response.ok || !result.username || !userId) throw new Error(result.error?.message ?? `Instagram returned HTTP ${response.status}`);
+  return { userId, username: result.username };
+}
+
+/** Extends a long-lived Instagram Login token by another 60 days. The token must be at least 24 hours old. */
+export async function refreshInstagramToken(accessToken: string): Promise<{ accessToken: string; expiresIn: number }> {
+  const url = new URL(`${INSTAGRAM_GRAPH}/refresh_access_token`);
+  url.searchParams.set("grant_type", "ig_refresh_token");
+  url.searchParams.set("access_token", accessToken);
+  const response = await fetch(url);
+  const result = await response.json<{ access_token?: string; expires_in?: number; error?: { message?: string } }>();
+  if (!response.ok || !result.access_token) throw new Error(result.error?.message ?? `Instagram returned HTTP ${response.status}`);
+  return { accessToken: result.access_token, expiresIn: result.expires_in ?? 60 * 24 * 3600 };
+}
+
+async function hmacHex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function hexToArrayBuffer(hex: string): ArrayBuffer {

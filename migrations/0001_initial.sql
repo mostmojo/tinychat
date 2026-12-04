@@ -27,6 +27,6 @@ CREATE TABLE IF NOT EXISTS deliveries (
 CREATE INDEX IF NOT EXISTS deliveries_created_at_idx ON deliveries(created_at DESC);
 
 INSERT OR IGNORE INTO rules (keyword, reply, match_mode, sources) VALUES
-  ('brain', 'Here’s the brain resource I promised 🧠\n\nhttps://example.com/brain', 'word', '["comment","dm"]'),
-  ('swipe', 'Here you go — the swipe file I promised.\n\nhttps://example.com/swipe', 'word', '["comment","dm"]'),
-  ('micro', 'Here’s the micro-offer resource.\n\nhttps://example.com/micro', 'word', '["comment","dm"]');
+  ('brain', 'Here’s the brain resource I promised 🧠' || char(10) || char(10) || 'https://swipefast.io', 'word', '["comment","dm"]'),
+  ('swipe', 'Here you go — the swipe file I promised.' || char(10) || char(10) || 'https://swipefast.io', 'word', '["comment","dm"]'),
+  ('micro', 'Here’s the micro-offer resource.' || char(10) || char(10) || 'https://swipefast.io', 'word', '["comment","dm"]');
