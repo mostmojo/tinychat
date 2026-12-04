@@ -1,10 +1,10 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
+# The password for your TinyChat dashboard. Make it long and random.
 ADMIN_TOKEN=replace-with-a-long-random-password
-META_VERIFY_TOKEN=replace-with-a-different-random-token
-META_APP_SECRET=from-meta-app-settings
-META_ACCESS_TOKEN=from-instagram-api-setup
-INSTAGRAM_USER_ID=your-instagram-professional-account-id
 
-# Optional Kit integration. If omitted, MakerChat simply sends the configured links.
-KIT_API_KEY=
-KIT_FORM_ID=
+# Everything else is set up in the dashboard's Setup page.
+# Developers can still use Worker secrets instead; secrets always win.
+# META_ACCESS_TOKEN=
+# META_APP_SECRET=
+# INSTAGRAM_USER_ID=
+# META_VERIFY_TOKEN=
