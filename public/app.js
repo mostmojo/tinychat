@@ -432,7 +432,7 @@ function renderSetup() {
   $("#status-dot").classList.toggle("connected", connected);
   $("#status-label").textContent = connected ? (ig.username ? `@${ig.username}` : "Connected") : "Setup required";
   const expires = ig.authMode === "unified"
-    ? (ig.expiresAt ? ` · token expires ${new Date(ig.expiresAt).toLocaleDateString()}, connect a new one before then` : ig.source === "dashboard" ? " · token doesn't expire" : "")
+    ? (ig.expiresAt === "unknown" ? " · couldn't check when the token expires, so connect a new one within 60 days" : ig.expiresAt ? ` · token expires ${new Date(ig.expiresAt).toLocaleDateString()}, connect a new one before then` : ig.source === "dashboard" ? " · token doesn't expire" : "")
     : ig.expiresAt ? " · renews automatically" : "";
   $("#instagram-done").innerHTML = ig.connected
     ? `Connected as <b>${escapeHtml(ig.username ? "@" + ig.username : ig.userId)}</b>${expires}${sourceNote(ig.source)}${ig.source === "dashboard" ? ' · <button class="link-btn" type="button" id="disconnect-instagram">Disconnect</button>' : ""}`

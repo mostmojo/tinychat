@@ -269,14 +269,21 @@ export async function fetchUnifiedAccount(graphHost: string, apiVersion: string,
   return candidates[0]!;
 }
 
-/** When a Unified login token expires, or null if it never does (system-user tokens set to "Never"). */
-export async function fetchTokenExpiry(graphHost: string, apiVersion: string, token: string): Promise<string | null> {
+/** Stored in place of a date when Meta wouldn't say when the token expires. */
+export const EXPIRY_UNKNOWN = "unknown";
+
+/**
+ * When a Unified login token expires, null if it never does (system-user tokens set to "Never"),
+ * or EXPIRY_UNKNOWN if Meta wouldn't say, so a 60-day token is never shown as "doesn't expire".
+ */
+export async function fetchTokenExpiry(graphHost: string, apiVersion: string, token: string, appSecret?: string): Promise<string | null> {
   try {
-    const result = await graphGet<{ data?: { expires_at?: number } }>(graphHost, apiVersion, "debug_token", token, { input_token: token });
-    const seconds = result.data?.expires_at ?? 0;
+    const result = await graphGet<{ data?: { expires_at?: number } }>(graphHost, apiVersion, "debug_token", token, { input_token: token }, appSecret);
+    const seconds = result.data?.expires_at;
+    if (typeof seconds !== "number") return EXPIRY_UNKNOWN;
     return seconds > 0 ? new Date(seconds * 1000).toISOString() : null;
   } catch {
-    return null;
+    return EXPIRY_UNKNOWN;
   }
 }
 

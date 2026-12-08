@@ -317,14 +317,30 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
     const authMode = detectAuthMode(accessToken);
 
     if (authMode === "unified") {
-      // Only sign with a saved secret if it's the main app secret, i.e. it was saved alongside a Unified token.
-      const appSecret = config.authMode === "unified" && config.appSecret ? config.appSecret : undefined;
+      // Sign with the saved secret, and let Meta tell us if it belongs to a different app
+      // (for example the Instagram app secret saved for an older IG… token).
+      let appSecret: string | undefined = config.appSecret || undefined;
+      let clearSavedSecret = false;
+      const lookup = () => fetchUnifiedAccount(config.graphHost, config.apiVersion, accessToken, appSecret, igUserIdInput || undefined);
+      const tokenError = (error: unknown) => error instanceof AccountChoiceError
+        ? json({ error: error.message, needsAccountId: true }, 400)
+        : json({ error: `Meta didn't accept that token. Check you copied all of it, then try again. (Meta said: ${errorMessage(error)})` }, 400);
       let account;
       try {
-        account = await fetchUnifiedAccount(config.graphHost, config.apiVersion, accessToken, appSecret, igUserIdInput || undefined);
+        account = await lookup();
       } catch (error) {
-        if (error instanceof AccountChoiceError) return json({ error: error.message, needsAccountId: true }, 400);
-        return json({ error: `Meta didn't accept that token. Check you copied all of it, then try again. (Meta said: ${errorMessage(error)})` }, 400);
+        if (!(appSecret && /appsecret_proof/i.test(errorMessage(error)))) return tokenError(error);
+        if (config.sources.appSecret === "secret") {
+          return json({ error: "Your META_APP_SECRET Worker secret belongs to a different Meta app than this token. Set it to the App secret from App settings → Basic in the same app, then try again." }, 400);
+        }
+        // The saved secret is from another app. Drop it; the Setup page then asks for the right one.
+        appSecret = undefined;
+        clearSavedSecret = true;
+        try {
+          account = await lookup();
+        } catch (retryError) {
+          return tokenError(retryError);
+        }
       }
       await writeSettings(env, {
         auth_mode: "unified",
@@ -334,9 +350,9 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
         page_id: account.pageId ?? null,
         page_access_token: account.pageAccessToken ?? null,
         token_refreshed_at: null,
-        token_expires_at: await fetchTokenExpiry(config.graphHost, config.apiVersion, accessToken),
-        // An Instagram app secret saved for an older token can't verify Unified login webhooks.
-        ...(config.authMode !== "unified" && config.sources.appSecret === "dashboard" ? { app_secret: null } : {}),
+        token_expires_at: await fetchTokenExpiry(config.graphHost, config.apiVersion, accessToken, appSecret),
+        // A secret from another Meta app can't verify this app's webhooks.
+        ...(clearSavedSecret ? { app_secret: null } : {}),
       });
       return json({ username: account.username || account.userId, authMode });
     }

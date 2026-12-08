@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../src/config";
-import { AccountChoiceError, detectAuthMode, fetchInstagramProfile, fetchUnifiedAccount, sendInstagramCommentReply, sendInstagramReply } from "../src/meta";
+import { AccountChoiceError, EXPIRY_UNKNOWN, detectAuthMode, fetchInstagramProfile, fetchTokenExpiry, fetchUnifiedAccount, sendInstagramCommentReply, sendInstagramReply } from "../src/meta";
 
 function config(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
@@ -131,5 +131,21 @@ describe("Unified login", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ message_id: "m1" }));
     await sendInstagramReply(config({ appSecret: "0123456789abcdef0123456789abcdef" }), { eventId: "dm:1", source: "dm", senderId: "5", text: "swipe" }, "Hi");
     expect(fetchMock.mock.calls[0]?.[0]).toBe("https://graph.facebook.com/v27.0/1784/messages");
+  });
+
+  it("reads the token's expiry, signed with the app secret", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ data: { expires_at: 1767225600 } }));
+    await expect(fetchTokenExpiry(host, "v27.0", "EAAuser", "0123456789abcdef0123456789abcdef")).resolves.toBe("2026-01-01T00:00:00.000Z");
+    expect((fetchMock.mock.calls[0]?.[0] as URL).searchParams.get("appsecret_proof")).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("says never only when Meta says never", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ data: { expires_at: 0 } }));
+    await expect(fetchTokenExpiry(host, "v27.0", "EAAsystem")).resolves.toBeNull();
+  });
+
+  it("marks the expiry unknown when Meta won't say, instead of claiming it never expires", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ error: { message: "API calls from the server require an appsecret_proof argument" } }, { status: 400 }));
+    await expect(fetchTokenExpiry(host, "v27.0", "EAAuser")).resolves.toBe(EXPIRY_UNKNOWN);
   });
 });
