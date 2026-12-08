@@ -122,16 +122,25 @@ Then open your Worker URL and follow the **Setup** page. If you'd rather keep Me
 
 ## What the Setup page covers
 
-TinyChat uses the **Instagram API with Instagram Login**. For reference, the Setup page has you:
+Meta offers two ways to connect, and which one you get depends on when your app was made. In your app, open **Use cases → Customize**:
+
+- **API setup with Unified login.** All apps created since late 2026 get this, and only this. It needs a business portfolio that owns both the app and your Instagram account.
+- **API setup with Instagram login.** Older apps still show this page. It keeps working.
+
+TinyChat supports both and works out which one you're using from the token: Unified login tokens start with `EAA`, Instagram login tokens start with `IG`.
+
+The Setup page has you:
 
 1. Create a Meta app with the use case *Manage messaging & content on Instagram*.
-2. In **API setup with Instagram login**, generate an access token for your account and paste it into TinyChat. TinyChat looks up your account ID and username from it.
-3. Paste the **Instagram app secret** from the same page. TinyChat checks it belongs to the same app as the token and uses it to verify every webhook.
-4. Under **Configure webhooks**, paste TinyChat's callback URL and verify token, then subscribe to **`comments`** and **`messages`**.
+2. Generate an access token and paste it into TinyChat. TinyChat looks up your account ID and username from it.
+   - **Unified login:** in Business settings, add your Instagram account to the portfolio, create a system user, assign it the app and the Instagram account (and the linked Facebook Page, if there is one), then generate a token with expiry **Never** and `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages` (plus `pages_show_list`, `pages_manage_metadata`, `pages_messaging` if you assigned a Page). If the token reaches more than one Instagram account, TinyChat asks for the account ID.
+   - **Instagram login:** on **API setup with Instagram login**, click **Add account**, log in to Instagram and click **Generate token**.
+3. Paste your app secret. On Unified login that's **App settings → Basic → App secret**. On Instagram login it's the **Instagram app secret** on the API setup page. TinyChat checks it belongs to the same app as the token and uses it to verify every webhook.
+4. Under **Configure webhooks**, paste TinyChat's callback URL and verify token, then subscribe to **`comments`** and **`messages`**. On Unified login, also switch on **Webhook subscription** next to your Instagram account.
 5. In the Instagram app, turn on **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
 6. Comment your keyword on one of your posts from another account.
 
-The app needs `instagram_business_basic`, `instagram_business_manage_comments` and `instagram_business_manage_messages`, which come with that use case.
+On Instagram login, the app needs `instagram_business_basic`, `instagram_business_manage_comments` and `instagram_business_manage_messages`, which come with that use case. On Unified login, the token carries the permissions you tick when you generate it.
 
 ### Standard vs Advanced access
 
@@ -151,14 +160,14 @@ The only required setting is `ADMIN_TOKEN`. The Setup page saves everything else
 | Variable | Where | Purpose |
 |---|---|---|
 | `ADMIN_TOKEN` | secret (required) | Password for the dashboard and every `/api/*` route |
-| `META_ACCESS_TOKEN` | Setup page or secret | Instagram user access token used to send replies. Renewed weekly when saved from the Setup page |
-| `META_APP_SECRET` | Setup page or secret | Verifies the `X-Hub-Signature-256` header on incoming webhooks |
+| `META_ACCESS_TOKEN` | Setup page or secret | Access token used to send replies: a Unified login token (`EAA…`) or an Instagram login token (`IG…`). Instagram login tokens saved from the Setup page are renewed weekly |
+| `META_APP_SECRET` | Setup page or secret | Verifies the `X-Hub-Signature-256` header on incoming webhooks. The main app secret on Unified login, the Instagram app secret on Instagram login |
 | `INSTAGRAM_USER_ID` | Setup page or secret | The Instagram professional account that sends the DMs. Filled in automatically from the token |
 | `META_VERIFY_TOKEN` | Setup page or secret | Meta echoes it back when you register the webhook. Generated for you |
 | `META_GRAPH_HOST` | `wrangler.jsonc` | Graph API host. Default `https://graph.facebook.com` |
 | `META_API_VERSION` | `wrangler.jsonc` | Graph API version. Default `v27.0` |
 
-A daily cron trigger (`17 4 * * *`) renews a dashboard-saved token once it's a week old. Instagram tokens otherwise expire after 60 days.
+A daily cron trigger (`17 4 * * *`) renews a dashboard-saved Instagram login token once it's a week old. Those tokens otherwise expire after 60 days. Unified login tokens aren't renewed: a system-user token set to **Never** doesn't expire, and the Setup page shows the expiry date of any token that does.
 
 ## Matching
 
@@ -200,13 +209,14 @@ Every `/api/*` route requires `Authorization: Bearer <ADMIN_TOKEN>`.
 | `GET` | `/api/contacts` | People who have triggered an automation |
 | `GET` | `/api/setup` | Setup progress (credentials are never returned) |
 | `PUT` `DELETE` | `/api/setup/instagram` | Connect or disconnect an Instagram token |
-| `PUT` | `/api/setup/app-secret` | Save the Instagram app secret |
+| `PUT` | `/api/setup/app-secret` | Save the app secret |
 | `POST` | `/api/test-match` | Dry run: `{ "text": "swipe pls", "source": "comment" }` |
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
+| Meta says "API setup with Instagram login is not available for newer apps" | Your app uses Unified login. Pick **Unified login** on step 2 of the Setup page and follow those steps |
 | Post comments work, but story replies and DMs do nothing | Standard access. See [Standard vs Advanced access](#standard-vs-advanced-access) |
 | Nothing shows up in **Activity** at all | Check step 4 on the Setup page: the webhook isn't verified or subscribed, or the app secret doesn't match (the signature check returns `401`) |
 | Activity shows `failed` | The error column has Meta's message. Usually an expired token (connect it again on the Setup page) or a missing permission |

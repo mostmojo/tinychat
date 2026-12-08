@@ -170,15 +170,30 @@
               <div class="step-body">
                 <h2>Connect your Instagram account</h2>
                 <div class="step-todo">
-                  <ol class="howto">
-                    <li>In your Meta app, open <b>Use cases → Customize → API setup with Instagram login</b>.</li>
+                  <p>In your Meta app, open <b>Use cases → Customize</b>. Newer apps only show <b>API setup with Unified login</b>. Older apps show <b>API setup with Instagram login</b>. Pick the one you see.</p>
+                  <div class="login-choice" role="radiogroup" aria-label="Which setup page does your app show?">
+                    <label><input type="radio" name="login-mode" value="unified" checked /> Unified login</label>
+                    <label><input type="radio" name="login-mode" value="instagram" /> Instagram login</label>
+                  </div>
+                  <ol class="howto" data-login="unified">
+                    <li>Your Meta app and your Instagram account need to be in the same <b>business portfolio</b>. In <a href="https://business.facebook.com/settings" target="_blank" rel="noopener">Business settings</a>, add your Instagram account under <b>Accounts → Instagram accounts</b>.</li>
+                    <li>Go to <b>Users → System users</b>, add a system user (Admin), then <b>Assign assets</b>: your app (Manage app) and your Instagram account (full control). If your Instagram is linked to a Facebook Page, assign the Page too.</li>
+                    <li>Click <b>Generate token</b>, choose your app, set expiry to <b>Never</b>, and tick <code>instagram_basic</code>, <code>instagram_manage_comments</code> and <code>instagram_manage_messages</code>. If you assigned a Page, also tick <code>pages_show_list</code>, <code>pages_manage_metadata</code> and <code>pages_messaging</code>.</li>
+                    <li>Copy the token (it starts with <b>EAA</b>) and paste it here.</li>
+                  </ol>
+                  <ol class="howto" data-login="instagram" hidden>
+                    <li>Open <b>API setup with Instagram login</b>.</li>
                     <li>Under <b>Generate access tokens</b>, click <b>Add account</b>, log in to Instagram, then click <b>Generate token</b>.</li>
-                    <li>Copy the token and paste it here.</li>
+                    <li>Copy the token (it starts with <b>IG</b>) and paste it here.</li>
                   </ol>
                   <form class="inline-form" id="token-form">
-                    <input id="token-input" type="password" placeholder="Paste your access token (starts with IG…)" autocomplete="off" required />
+                    <input id="token-input" type="password" placeholder="Paste your access token (starts with EAA or IG)" autocomplete="off" required />
                     <button class="btn primary">Connect</button>
                   </form>
+                  <label class="field account-id-field" data-login="unified">
+                    <span class="field-label">Instagram account ID (only if TinyChat asks for it)</span>
+                    <input id="account-id-input" inputmode="numeric" placeholder="e.g. 17841400000000000" autocomplete="off" />
+                  </label>
                 </div>
                 <div class="step-done-copy"><p id="instagram-done"></p></div>
                 <p class="form-error" id="token-error"></p>
@@ -190,7 +205,8 @@
               <div class="step-body">
                 <h2>Add your app secret</h2>
                 <div class="step-todo">
-                  <p>On the same <b>API setup with Instagram login</b> page, find <b>Instagram app secret</b>, click <b>Show</b> and copy it. TinyChat uses it to check that messages really come from Meta.</p>
+                  <p data-login="unified">In your Meta app, go to <b>App settings → Basic</b>, find <b>App secret</b>, click <b>Show</b> and copy it. TinyChat uses it to check that messages really come from Meta.</p>
+                  <p data-login="instagram" hidden>On the same <b>API setup with Instagram login</b> page, find <b>Instagram app secret</b>, click <b>Show</b> and copy it. TinyChat uses it to check that messages really come from Meta.</p>
                   <form class="inline-form" id="secret-form">
                     <input id="secret-input" type="password" placeholder="32-character app secret" autocomplete="off" required />
                     <button class="btn primary">Save</button>
@@ -205,7 +221,8 @@
               <div class="step-num"><span>4</span><i data-icon="check"></i></div>
               <div class="step-body">
                 <h2>Point Meta at TinyChat</h2>
-                <p>Still on that page, under <b>Configure webhooks</b>, paste these two values and click <b>Verify and save</b>. Then switch on <b>comments</b> and <b>messages</b> in the list of webhook fields.</p>
+                <p>Back on your <b>API setup</b> page, under <b>Configure webhooks</b>, paste these two values and click <b>Verify and save</b>. Then switch on <b>comments</b> and <b>messages</b> in the list of webhook fields.</p>
+                <p class="note" data-login="unified">On Unified login, also switch on <b>Webhook subscription</b> next to your Instagram account on that page. Webhooks don't arrive until it's on.</p>
                 <div class="copy-grid">
                   <span class="field-label">Callback URL</span>
                   <button class="copy" type="button" data-copy="webhook"><code id="setup-webhook-url">…/webhook</code><i data-icon="copy"></i></button>

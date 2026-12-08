@@ -10,7 +10,10 @@ export type SettingKey =
   | "token_expires_at"
   | "webhook_verified_at"
   | "last_webhook_at"
-  | "messages_allowed";
+  | "messages_allowed"
+  | "auth_mode"
+  | "page_id"
+  | "page_access_token";
 
 export type Source = "secret" | "dashboard" | null;
 
@@ -19,6 +22,11 @@ export interface AppConfig {
   appSecret: string;
   instagramUserId: string;
   verifyToken: string;
+  /** "unified" for Facebook/Unified login tokens (EAA…), "instagram" for Instagram Login tokens (IG…). */
+  authMode: "instagram" | "unified";
+  /** Facebook Page linked to the Instagram account, when a Unified login token reaches it through a Page. */
+  pageId: string;
+  pageAccessToken: string;
   graphHost: string;
   apiVersion: string;
   sources: { accessToken: Source; appSecret: Source; instagramUserId: Source; verifyToken: Source };
@@ -55,8 +63,14 @@ export async function getConfig(env: Env): Promise<AppConfig> {
   const [appSecret, appSecretSource] = pick(env.META_APP_SECRET, stored.app_secret);
   const [instagramUserId, instagramUserIdSource] = pick(env.INSTAGRAM_USER_ID, stored.instagram_user_id);
   const [verifyToken, verifyTokenSource] = pick(env.META_VERIFY_TOKEN, stored.verify_token);
+  const authMode = /^EA[A-Za-z0-9]/.test(accessToken) ? "unified" : "instagram";
+  // A saved Page belongs to the saved token; ignore it when a Worker secret token is in charge.
+  const usePage = authMode === "unified" && accessTokenSource === "dashboard";
   return {
     accessToken,
+    authMode,
+    pageId: usePage ? stored.page_id ?? "" : "",
+    pageAccessToken: usePage ? stored.page_access_token ?? "" : "",
     appSecret,
     instagramUserId,
     verifyToken,

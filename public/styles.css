@@ -299,6 +299,13 @@ td .err { display: block; color: var(--danger); font-size: 12px; max-width: 280p
 .step-done-copy p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .step-done-copy .link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; }
 .inline-form { display: flex; gap: 8px; }
+.login-choice { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); margin: 4px 0 12px; }
+.login-choice label { display: flex; align-items: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--ink-soft); cursor: pointer; }
+.login-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.login-choice label:has(input:checked) { background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.login-choice label:has(input:focus-visible) { outline: 2px solid var(--ink-soft); outline-offset: 1px; }
+.account-id-field { margin-top: 10px; }
+[data-login][hidden] { display: none !important; }
 .inline-form input { flex: 1; }
 .copy-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; align-items: center; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
