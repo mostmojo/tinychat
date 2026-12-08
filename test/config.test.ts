@@ -22,6 +22,16 @@ describe("getConfig", () => {
     expect(config.sources.accessToken).toBe("secret");
   });
 
+  it("recognises a Unified login token and its saved Page", async () => {
+    const config = await getConfig(envWith({}, { access_token: "EAAsaved", page_id: "111", page_access_token: "EAApage" }));
+    expect(config).toMatchObject({ authMode: "unified", pageId: "111", pageAccessToken: "EAApage" });
+  });
+
+  it("ignores a saved Page when a Worker secret token is in charge", async () => {
+    const config = await getConfig(envWith({ META_ACCESS_TOKEN: "EAAsecret" }, { access_token: "EAAsaved", page_id: "111", page_access_token: "EAApage" }));
+    expect(config).toMatchObject({ authMode: "unified", pageId: "", pageAccessToken: "" });
+  });
+
   it("reports missing values as empty", async () => {
     const config = await getConfig(envWith({}, {}));
     expect(config.accessToken).toBe("");

@@ -431,12 +431,15 @@ function renderSetup() {
   const connected = ig.connected && s.appSecret.set;
   $("#status-dot").classList.toggle("connected", connected);
   $("#status-label").textContent = connected ? (ig.username ? `@${ig.username}` : "Connected") : "Setup required";
-  const expires = ig.expiresAt ? ` · renews automatically` : "";
+  const expires = ig.authMode === "unified"
+    ? (ig.expiresAt ? ` · token expires ${new Date(ig.expiresAt).toLocaleDateString()}, connect a new one before then` : ig.source === "dashboard" ? " · token doesn't expire" : "")
+    : ig.expiresAt ? " · renews automatically" : "";
   $("#instagram-done").innerHTML = ig.connected
     ? `Connected as <b>${escapeHtml(ig.username ? "@" + ig.username : ig.userId)}</b>${expires}${sourceNote(ig.source)}${ig.source === "dashboard" ? ' · <button class="link-btn" type="button" id="disconnect-instagram">Disconnect</button>' : ""}`
     : "";
   $("#secret-done").innerHTML = s.appSecret.set ? `App secret saved${sourceNote(s.appSecret.source)}${s.appSecret.source === "dashboard" ? ' · <button class="link-btn" type="button" id="replace-secret">Replace</button>' : ""}` : "";
 
+  renderLoginMode();
   $("#setup-webhook-url").textContent = `${location.origin}/webhook`;
   $("#setup-verify-token").textContent = s.webhook.verifyToken || "—";
   const verified = Boolean(s.webhook.verifiedAt || s.webhook.lastEventAt || s.firstSentAt);
@@ -447,6 +450,13 @@ function renderSetup() {
   const live = state.rules.find((rule) => rule.enabled && rule.sources.includes("comment"));
   $("#test-keyword").textContent = live ? live.keyword : "your keyword";
   hydrateIcons($("#view-setup"));
+}
+
+/** Shows the instructions for the Meta setup page the user has: Unified login (newer apps) or Instagram login. */
+function renderLoginMode() {
+  const mode = state.loginMode || state.setup?.instagram.authMode || "unified";
+  for (const radio of $$('input[name="login-mode"]')) radio.checked = radio.value === mode;
+  for (const el of $$("[data-login]")) el.hidden = el.dataset.login !== mode;
 }
 
 let setupPoll = null;
@@ -840,10 +850,16 @@ function bindEvents() {
   });
 
   // Setup wizard
+  for (const radio of $$('input[name="login-mode"]')) {
+    radio.addEventListener("change", () => { state.loginMode = radio.value; renderLoginMode(); });
+  }
   $("#token-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const result = await submitSetup("/api/setup/instagram", { accessToken: $("#token-input").value }, $("#token-error"), event.submitter || $("#token-form button"));
-    if (result) { $("#token-input").value = ""; showToast(`Connected as @${result.username}`); }
+    const body = { accessToken: $("#token-input").value };
+    const accountId = $("#account-id-input").value.trim();
+    if (accountId) body.instagramUserId = accountId;
+    const result = await submitSetup("/api/setup/instagram", body, $("#token-error"), event.submitter || $("#token-form button"));
+    if (result) { $("#token-input").value = ""; $("#account-id-input").value = ""; showToast(`Connected as @${result.username}`); }
   });
   $("#secret-form").addEventListener("submit", async (event) => {
     event.preventDefault();

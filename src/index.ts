@@ -1,6 +1,6 @@
 import { type AppConfig, getConfig, randomToken, readSettings, writeSettings } from "./config";
 import { findMatchingRule } from "./matching";
-import { describeMetaPayload, fetchInstagramProfile, normalizeMetaEvents, refreshInstagramToken, sendInstagramCommentReply, sendInstagramReply, verifyMetaSignature } from "./meta";
+import { AccountChoiceError, describeMetaPayload, detectAuthMode, fetchInstagramProfile, fetchTokenExpiry, fetchUnifiedAccount, normalizeMetaEvents, refreshInstagramToken, sendInstagramCommentReply, sendInstagramReply, verifyMetaSignature } from "./meta";
 import type { CommentReplySettingsRow, NormalizedEvent, Rule } from "./types";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
@@ -33,6 +33,8 @@ async function refreshStoredToken(env: Env, force = false): Promise<boolean> {
   if (env.META_ACCESS_TOKEN) return false; // Worker secrets can't be rewritten from inside the Worker.
   const stored = await readSettings(env);
   if (!stored.access_token) return false;
+  // Unified login tokens can't be renewed through graph.instagram.com. System-user tokens set to "Never" don't need it.
+  if (detectAuthMode(stored.access_token) === "unified") return false;
   const refreshedAt = Date.parse(stored.token_refreshed_at ?? "") || 0;
   if (!force && Date.now() - refreshedAt < 7 * DAY_MS) return false;
   const next = await refreshInstagramToken(stored.access_token);
@@ -288,6 +290,8 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
         source: config.sources.accessToken,
         username: s.instagram_username ?? null,
         userId: config.instagramUserId ? mask(config.instagramUserId) : null,
+        authMode: config.accessToken ? config.authMode : null,
+        viaPage: Boolean(config.pageId),
         expiresAt: config.sources.accessToken === "dashboard" ? s.token_expires_at ?? null : null,
       },
       appSecret: { set: Boolean(config.appSecret), source: config.sources.appSecret },
@@ -303,11 +307,40 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
   }
 
   if (url.pathname === "/api/setup/instagram" && request.method === "PUT") {
-    const input = await readJson(request) as { accessToken?: unknown };
+    const input = await readJson(request) as { accessToken?: unknown; instagramUserId?: unknown };
     const accessToken = typeof input?.accessToken === "string" ? input.accessToken.trim() : "";
+    const igUserIdInput = typeof input?.instagramUserId === "string" ? input.instagramUserId.trim() : "";
     if (env.META_ACCESS_TOKEN) return json({ error: "This Worker uses the META_ACCESS_TOKEN secret. Remove that secret to manage the token here." }, 409);
-    if (accessToken.length < 20) return json({ error: "Paste the full access token from Meta. It usually starts with IG." }, 400);
+    if (accessToken.length < 20) return json({ error: "Paste the full access token from Meta. It starts with IG or EAA." }, 400);
+    if (igUserIdInput && !/^\d{5,25}$/.test(igUserIdInput)) return json({ error: "The Instagram account ID is a long number, for example 17841400000000000." }, 400);
     const config = await getConfig(env);
+    const authMode = detectAuthMode(accessToken);
+
+    if (authMode === "unified") {
+      // Only sign with a saved secret if it's the main app secret, i.e. it was saved alongside a Unified token.
+      const appSecret = config.authMode === "unified" && config.appSecret ? config.appSecret : undefined;
+      let account;
+      try {
+        account = await fetchUnifiedAccount(config.graphHost, config.apiVersion, accessToken, appSecret, igUserIdInput || undefined);
+      } catch (error) {
+        if (error instanceof AccountChoiceError) return json({ error: error.message, needsAccountId: true }, 400);
+        return json({ error: `Meta didn't accept that token. Check you copied all of it, then try again. (Meta said: ${errorMessage(error)})` }, 400);
+      }
+      await writeSettings(env, {
+        auth_mode: "unified",
+        access_token: accessToken,
+        instagram_user_id: account.userId,
+        instagram_username: account.username || null,
+        page_id: account.pageId ?? null,
+        page_access_token: account.pageAccessToken ?? null,
+        token_refreshed_at: null,
+        token_expires_at: await fetchTokenExpiry(config.graphHost, config.apiVersion, accessToken),
+        // An Instagram app secret saved for an older token can't verify Unified login webhooks.
+        ...(config.authMode !== "unified" && config.sources.appSecret === "dashboard" ? { app_secret: null } : {}),
+      });
+      return json({ username: account.username || account.userId, authMode });
+    }
+
     let profile;
     try {
       profile = await fetchInstagramProfile(accessToken, config.apiVersion);
@@ -315,17 +348,21 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
       return json({ error: `Instagram didn't accept that token. Check you copied all of it, then try again. (Meta said: ${errorMessage(error)})` }, 400);
     }
     await writeSettings(env, {
+      auth_mode: "instagram",
       access_token: accessToken,
       instagram_user_id: profile.userId,
       instagram_username: profile.username,
+      page_id: null,
+      page_access_token: null,
       token_refreshed_at: new Date().toISOString(),
       token_expires_at: new Date(Date.now() + 60 * DAY_MS).toISOString(),
+      ...(config.authMode === "unified" && config.sources.appSecret === "dashboard" ? { app_secret: null } : {}),
     });
-    return json({ username: profile.username });
+    return json({ username: profile.username, authMode });
   }
 
   if (url.pathname === "/api/setup/instagram" && request.method === "DELETE") {
-    await writeSettings(env, { access_token: null, instagram_user_id: null, instagram_username: null, token_refreshed_at: null, token_expires_at: null });
+    await writeSettings(env, { access_token: null, instagram_user_id: null, instagram_username: null, token_refreshed_at: null, token_expires_at: null, auth_mode: null, page_id: null, page_access_token: null });
     return json({ ok: true });
   }
 
@@ -337,11 +374,17 @@ async function handleSetup(request: Request, env: Env, url: URL): Promise<Respon
     const config = await getConfig(env);
     if (config.accessToken) {
       try {
-        await fetchInstagramProfile(config.accessToken, config.apiVersion, appSecret);
+        if (config.authMode === "unified") {
+          await fetchUnifiedAccount(config.graphHost, config.apiVersion, config.accessToken, appSecret, config.instagramUserId || undefined);
+        } else {
+          await fetchInstagramProfile(config.accessToken, config.apiVersion, appSecret);
+        }
       } catch (error) {
         const message = errorMessage(error);
         if (/appsecret_proof/i.test(message)) {
-          return json({ error: "That secret doesn't belong to the same Meta app as your token. Copy the Instagram app secret from the same app." }, 400);
+          return json({ error: config.authMode === "unified"
+            ? "That secret doesn't belong to the same Meta app as your token. Copy the App secret from App settings → Basic in the same app."
+            : "That secret doesn't belong to the same Meta app as your token. Copy the Instagram app secret from the same app." }, 400);
         }
       }
     }
